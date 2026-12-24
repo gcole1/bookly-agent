@@ -7,7 +7,7 @@
 
 | Chat | Voice |
 |---|---|
-| ![Booklyn chat with the Under the hood panel](docs/screenshot.png) | ![Booklyn voice mode](docs/voice.png) |
+| ![Booklyn chat with the Under the hood panel](screenshot.png) | ![Booklyn voice mode](voice.png) |
 
 ---
 
@@ -53,9 +53,7 @@ python -m evals.run_evals --show           # also print every transcript to read
 python -m evals.run_evals --only off_topic # one category
 ```
 
-A 2-minute walkthrough with voice-over lines is in [docs/DEMO_SCRIPT.md](docs/DEMO_SCRIPT.md).
-
-**[Solution pitch deck](docs/Bookly_Pitch_Deck.pdf)**
+The scenario table below provides a walkthrough; the solution pitch deck is submitted separately.
 
 ---
 
@@ -82,7 +80,7 @@ The **Under the hood** panel shows each model decision, tool call (inputs and ou
 
 ## Architecture
 
-![Booklyn architecture map](docs/architecture.png)
+![Booklyn architecture map](architecture.png)
 
 ```
 Browser: chat, voice (Web Speech API), return card, trace panel
@@ -141,7 +139,9 @@ procedures/          plain-English procedures (edit these to change agent behavi
 static/index.html    chat UI, voice mode (orb), return card, trace panel
 demo/                offline backup: offline-demo.html (real UI + recorded replies),
                      record_demo.py (records it through the real agent), build_backup.py
-docs/                architecture map, screenshots, 2-minute demo script
+architecture.png     technical architecture map
+screenshot.png       chat screenshot
+voice.png            voice screenshot
 tests/               33 tests: conversations, guardrails, adapters, HTTP layer, backup demo
 evals/               49 edge-case conversations with automatic checks
 ```
