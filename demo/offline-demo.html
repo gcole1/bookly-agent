@@ -1,0 +1,1564 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Backup demo · Bookly Support</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23FF6B1A'/%3E%3Cpath d='M7 10.5c3-1.4 6-1.4 9 .6v12c-3-2-6-2-9-.6zM25 10.5c-3-1.4-6-1.4-9 .6v12c3-2 6-2 9-.6z' fill='%230B0B0C'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Bodoni+Moda:ital,opsz,wght@0,6..96,400..900;1,6..96,400..900&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0B0B0C; --surface: #141416; --surface-2: #1C1C1F; --surface-3: #242428;
+    --line: #2A2A2F; --text: #F5F2EE; --muted: #A09A93; --faint: #6E6A65;
+    --orange: #FF6B1A; --orange-2: #FF8A3D; --orange-ink: #1A0D04; --orange-soft: rgba(255,107,26,.12);
+    --ok: #3DD68C; --warn: #F5B544; --bad: #FF5D5D;
+    --radius: 18px;
+    --sans: "Inter", ui-sans-serif, -apple-system, "Segoe UI", Roboto, sans-serif;
+    --display: "Bodoni Moda", "Didot", "Bodoni 72", Georgia, serif;
+    --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body { font: 15px/1.55 var(--sans); color: var(--text); background: var(--bg); display: flex; flex-direction: column; -webkit-font-smoothing: antialiased; }
+  button { font: inherit; color: inherit; }
+  ::selection { background: var(--orange); color: var(--orange-ink); }
+
+  /* ---------- header */
+  header { display: flex; align-items: center; gap: 14px; padding: 14px 22px; border-bottom: 1px solid var(--line); background: rgba(11,11,12,.85); backdrop-filter: blur(12px); position: relative; z-index: 2; }
+  .brand { display: flex; align-items: center; gap: 10px; text-decoration: none; color: var(--text); }
+  .brand svg { width: 34px; height: 34px; flex: none; }
+  .wordmark { font: 700 26px/1 var(--display); letter-spacing: -.01em; font-optical-sizing: auto; }
+  .wordmark i { color: var(--orange); font-style: normal; }
+  .tag { font-size: 12px; color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: 3px 10px; }
+  .spacer { flex: 1; }
+  .pill { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; border-radius: 999px; padding: 7px 12px; background: var(--surface-2); border: 1px solid var(--line); color: var(--text); }
+  .pill .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--ok); box-shadow: 0 0 0 3px rgba(61,214,140,.15); }
+  .pill.mock .dot { background: var(--warn); box-shadow: 0 0 0 3px rgba(245,181,68,.15); }
+  select.pill { appearance: none; cursor: pointer; padding-right: 30px; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23A09A93' stroke-width='2.5'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 11px center; }
+  select.pill option { background: var(--surface); }
+  .btn { cursor: pointer; border-radius: 999px; border: 1px solid var(--line); background: var(--surface-2); padding: 7px 14px; font-size: 13px; transition: border-color .15s, background .15s; }
+  .btn:hover { border-color: #3a3a40; background: var(--surface-3); }
+  .btn.ghost { background: transparent; }
+
+  /* ---------- layout */
+  main { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr) 400px; min-height: 0; }
+  main.trace-hidden { grid-template-columns: minmax(0, 1fr) 0; }
+  main.trace-hidden .trace { display: none; }
+  .chat { display: flex; flex-direction: column; min-height: 0; position: relative; }
+  .chat::before { content: ""; position: absolute; inset: 0; background: radial-gradient(900px 400px at 50% -120px, rgba(255,107,26,.10), transparent 70%); pointer-events: none; }
+  #log { flex: 1; overflow-y: auto; padding: 32px 24px 12px; scroll-behavior: smooth; }
+  .stream { max-width: 760px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
+
+  .row { display: flex; gap: 10px; align-items: flex-end; animation: in .25s ease-out both; }
+  .row.user { justify-content: flex-end; }
+  @keyframes in { from { opacity: 0; transform: translateY(6px); } }
+  .avatar { width: 30px; height: 30px; border-radius: 10px; background: var(--orange); display: grid; place-items: center; flex: none; }
+  .avatar svg { width: 18px; height: 18px; }
+  .bubble { max-width: min(78%, 560px); padding: 11px 15px; border-radius: var(--radius); white-space: pre-wrap; word-wrap: break-word; }
+  .agent .bubble { background: var(--surface-2); border: 1px solid var(--line); border-bottom-left-radius: 6px; }
+  .user .bubble { background: linear-gradient(135deg, var(--orange-2), var(--orange)); color: var(--orange-ink); font-weight: 500; border-bottom-right-radius: 6px; }
+  .who { display: block; font: italic 600 14px/1.2 var(--display); color: var(--orange-2); margin-bottom: 3px; }
+  .meta { display: block; font-size: 11.5px; color: var(--faint); margin-top: 5px; font-weight: 400; }
+  .user .meta { color: rgba(26,13,4,.6); text-align: right; }
+  .typing .bubble { display: flex; gap: 5px; padding: 15px 16px; }
+  .typing span { width: 7px; height: 7px; border-radius: 50%; background: var(--muted); animation: blink 1.2s infinite; }
+  .typing .waited { font-style: normal; font-size: 12.5px; color: var(--faint); margin-left: 8px; align-self: center; }
+  .typing span:nth-child(2) { animation-delay: .15s; } .typing span:nth-child(3) { animation-delay: .3s; }
+  @keyframes blink { 0%, 80%, 100% { opacity: .25; } 40% { opacity: 1; } }
+  .system-note { align-self: center; font-size: 12.5px; color: var(--muted); padding: 4px 12px; border: 1px dashed var(--line); border-radius: 999px; }
+
+  /* ---------- confirmation card */
+  .card { margin-left: 40px; max-width: 440px; background: var(--surface); border: 1px solid rgba(255,107,26,.45); border-radius: 20px; padding: 18px 18px 16px; box-shadow: 0 10px 40px rgba(255,107,26,.08); animation: in .3s ease-out both; }
+  .card .k { font-size: 11.5px; letter-spacing: .12em; text-transform: uppercase; color: var(--orange); font-weight: 600; }
+  .card h4 { margin: 6px 0 12px; font: 600 21px/1.25 var(--display); }
+  .card dl { display: grid; grid-template-columns: 1fr auto; gap: 6px 0; margin: 0 0 14px; font-size: 14px; }
+  .card dt { color: var(--muted); padding-right: 16px; } .card dd { margin: 0; text-align: right; }
+  .card .total dt, .card .total dd { color: var(--text); font-weight: 600; padding-top: 8px; border-top: 1px solid var(--line); }
+  .card .total dd { font: 700 24px/1 var(--display); color: var(--orange); }
+  .card .actions { display: flex; gap: 8px; align-items: center; }
+  .card .expires { margin-left: auto; font-size: 12px; color: var(--faint); font-variant-numeric: tabular-nums; }
+  .primary { cursor: pointer; border: 0; border-radius: 999px; padding: 10px 18px; font-weight: 600; background: var(--orange); color: var(--orange-ink); transition: transform .1s, background .15s; }
+  .primary:hover { background: var(--orange-2); } .primary:active { transform: scale(.97); }
+  .primary:disabled, .card.done .btn { opacity: .45; cursor: default; }
+  .card.done { border-color: var(--line); box-shadow: none; }
+
+  /* ---------- chips + composer */
+  .chips { max-width: 760px; margin: 0 auto; width: 100%; display: flex; flex-wrap: wrap; gap: 8px; padding: 0 24px 12px; }
+  .chip { cursor: pointer; font-size: 13px; padding: 7px 13px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); color: var(--text); transition: border-color .15s, color .15s; }
+  .chip:hover { border-color: var(--orange); color: var(--orange-2); }
+  .dock { padding: 0 24px 20px; }
+  .composer { max-width: 760px; margin: 0 auto; display: flex; gap: 8px; align-items: flex-end; background: var(--surface); border: 1px solid var(--line); border-radius: 24px; padding: 8px; transition: border-color .15s, box-shadow .15s; }
+  .composer:focus-within { border-color: rgba(255,107,26,.6); box-shadow: 0 0 0 4px var(--orange-soft); }
+  .composer.listening { border-color: var(--orange); box-shadow: 0 0 0 4px var(--orange-soft); }
+  #input { flex: 1; resize: none; font: inherit; color: var(--text); background: transparent; border: 0; outline: none; padding: 9px 6px; max-height: 140px; }
+  #input::placeholder { color: var(--faint); }
+  .icon { width: 40px; height: 40px; border-radius: 50%; border: 0; background: var(--surface-3); display: grid; place-items: center; cursor: pointer; flex: none; color: var(--text); transition: background .15s, transform .1s; }
+  .icon:hover { background: #2e2e33; } .icon:active { transform: scale(.94); }
+  .icon svg { width: 19px; height: 19px; }
+  #send { background: var(--orange); color: var(--orange-ink); }
+  #send:hover { background: var(--orange-2); }
+  #send:disabled { opacity: .4; cursor: default; }
+  #mic.on { background: var(--orange); color: var(--orange-ink); }
+  .bars { display: none; gap: 3px; align-items: center; height: 40px; padding: 0 4px; }
+  .listening .bars { display: flex; }
+  .bars i { width: 3px; height: 10px; border-radius: 2px; background: var(--orange); animation: eq 0.9s ease-in-out infinite; }
+  .bars i:nth-child(2) { animation-delay: .1s; } .bars i:nth-child(3) { animation-delay: .2s; } .bars i:nth-child(4) { animation-delay: .3s; }
+  @keyframes eq { 50% { height: 24px; } }
+  .voicebar { max-width: 760px; margin: 8px auto 0; display: flex; gap: 16px; align-items: center; font-size: 12.5px; color: var(--muted); padding: 0 8px; min-height: 22px; }
+  .switch { display: inline-flex; gap: 8px; align-items: center; cursor: pointer; user-select: none; }
+  .switch input { display: none; }
+  .switch .t { width: 30px; height: 18px; border-radius: 999px; background: var(--surface-3); position: relative; transition: background .15s; }
+  .switch .t::after { content: ""; position: absolute; top: 3px; left: 3px; width: 12px; height: 12px; border-radius: 50%; background: var(--muted); transition: transform .15s, background .15s; }
+  .switch input:checked + .t { background: var(--orange); }
+  .switch input:checked + .t::after { transform: translateX(12px); background: var(--orange-ink); }
+  #vstatus { margin-left: auto; color: var(--orange-2); }
+
+  /* ---------- trace */
+  .trace { display: flex; flex-direction: column; min-height: 0; border-left: 1px solid var(--line); background: var(--surface); }
+  .trace-head { padding: 18px 18px 10px; }
+  .trace-head h2 { margin: 0; font: 600 13px/1 var(--sans); letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+  .trace-head p { margin: 6px 0 0; font-size: 12.5px; color: var(--faint); }
+  #case { margin: 0 14px 12px; padding: 12px 14px; background: var(--surface-2); border: 1px solid var(--line); border-radius: 14px; font-size: 12.5px; display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; }
+  #case .h { grid-column: 1 / -1; color: var(--orange); font-weight: 600; font-size: 11.5px; letter-spacing: .1em; text-transform: uppercase; margin-bottom: 4px; }
+  #case span:nth-child(even) { color: var(--muted); }
+  #trace { flex: 1; overflow-y: auto; padding: 0 14px 18px; display: flex; flex-direction: column; gap: 6px; }
+  .turn { font-size: 12px; color: var(--muted); margin: 12px 2px 2px; display: flex; gap: 8px; align-items: center; }
+  .turn::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+  .ev { position: relative; background: var(--surface-2); border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px 8px 24px; font-size: 12.5px; }
+  .ev::before { content: ""; position: absolute; left: 10px; top: 13px; width: 7px; height: 7px; border-radius: 50%; background: var(--faint); }
+  .ev .h { display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
+  .ev .k { font-weight: 600; }
+  .ev .t { color: var(--faint); margin-left: auto; font-size: 11.5px; }
+  .ev.llm::before { background: #8AA4FF; }
+  .ev.call::before { background: var(--orange); }
+  .ev.call .k { color: var(--orange-2); font-family: var(--mono); font-weight: 500; }
+  .ev.result::before { background: var(--ok); }
+  .ev.result.err::before { background: var(--warn); }
+  .ev.blocked, .ev.guard.retry, .ev.guard.fallback, .ev.error { border-color: rgba(255,93,93,.4); background: rgba(255,93,93,.06); }
+  .ev.blocked::before, .ev.guard.retry::before, .ev.guard.fallback::before, .ev.error::before { background: var(--bad); }
+  .ev.guard.pass::before { background: var(--ok); }
+  details summary { cursor: pointer; color: var(--faint); font-size: 11.5px; margin-top: 3px; }
+  pre { margin: 6px 0 0; background: var(--bg); border: 1px solid var(--line); padding: 8px; border-radius: 8px; font: 11.5px/1.5 var(--mono); color: #D8D2CB; white-space: pre-wrap; word-break: break-word; max-height: 260px; overflow: auto; }
+  ::-webkit-scrollbar { width: 10px; } ::-webkit-scrollbar-thumb { background: #2a2a2f; border-radius: 10px; border: 3px solid transparent; background-clip: padding-box; }
+  /* ---------- Chat / Voice switch */
+  .seg { display: inline-flex; padding: 3px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--line); }
+  .seg button { cursor: pointer; border: 0; background: transparent; color: var(--muted); font-size: 13px; font-weight: 500; padding: 6px 14px; border-radius: 999px; transition: background .2s, color .2s; }
+  .seg button.on { background: var(--orange); color: var(--orange-ink); font-weight: 600; }
+
+  /* ---------- Voice mode: just the orb */
+  .voice { display: none; }
+  /* Voice mode shows only the orb; "Under the hood" opens the trace beside it (off by default). */
+  main.voice-mode { grid-template-columns: minmax(0, 1fr) 0 !important; }
+  main.voice-mode.voice-trace { grid-template-columns: minmax(0, 1fr) 400px !important; }
+  main.voice-mode .chat { display: none !important; }
+  main.voice-mode .trace { display: none !important; }
+  main.voice-mode.voice-trace .trace { display: flex !important; grid-column: 2; grid-row: 1; }
+  main.voice-mode .voice { display: flex; grid-column: 1; grid-row: 1; }
+  body.voice-on #toggleTrace.on { border-color: var(--orange, #FF6B1A); color: var(--orange, #FF6B1A); }
+  .voice { position: relative; flex-direction: column; align-items: center; justify-content: center; gap: 34px; min-height: 0; overflow: hidden;
+           background: radial-gradient(600px 420px at 50% 46%, rgba(255,107,26,.16), transparent 70%), var(--bg); }
+  .voice::after { content: ""; position: absolute; inset: 0; pointer-events: none;
+                  background: radial-gradient(circle at 50% 46%, transparent 0 38%, rgba(0,0,0,.35) 75%); }
+  .stage { position: relative; width: 420px; height: 420px; display: grid; place-items: center; z-index: 1; }
+  .ring { position: absolute; width: 260px; height: 260px; border-radius: 50%; border: 1.5px solid rgba(255,107,26,.5); opacity: 0; pointer-events: none; }
+  .orb { --level: 0; position: relative; width: 260px; height: 260px; cursor: pointer; border: 0; padding: 0; background: none; outline: none;
+         transform: scale(calc(1 + var(--level) * .32)); transition: transform 90ms linear; -webkit-tap-highlight-color: transparent; }
+  .orb .core { position: absolute; inset: 0; border-radius: 48% 52% 50% 50% / 50% 46% 54% 50%;
+               background: radial-gradient(circle at 34% 28%, #FFE2C9 0%, #FFB07A 14%, #FF8A3D 32%, #FF6B1A 52%, #C2410C 76%, #5A1E04 100%);
+               box-shadow: inset -18px -24px 60px rgba(60,15,0,.55), inset 12px 16px 40px rgba(255,230,210,.25);
+               animation: morph 9s ease-in-out infinite, breathe 4.5s ease-in-out infinite; }
+  .orb .glow { position: absolute; inset: -55%; border-radius: 50%; pointer-events: none;
+               background: radial-gradient(circle, rgba(255,107,26,.55) 0%, rgba(255,107,26,.22) 32%, rgba(255,107,26,.06) 52%, transparent 68%);
+               opacity: .85; transition: opacity .4s; animation: glowpulse 4.5s ease-in-out infinite; }
+  @keyframes glowpulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.06); } }
+  .orb .swirl { position: absolute; inset: 0; border-radius: 50%; opacity: 0; mix-blend-mode: soft-light;
+                background: conic-gradient(from 0deg, transparent 0 20%, rgba(255,255,255,.75) 32%, transparent 46% 70%, rgba(255,240,220,.6) 82%, transparent 94%);
+                transition: opacity .4s; }
+  .orb .shine { position: absolute; left: 22%; top: 14%; width: 34%; height: 22%; border-radius: 50%; background: radial-gradient(ellipse, rgba(255,255,255,.55), transparent 70%); filter: blur(4px); }
+  @keyframes morph { 0%,100% { border-radius: 48% 52% 50% 50% / 50% 46% 54% 50%; } 33% { border-radius: 54% 46% 44% 56% / 46% 54% 46% 54%; } 66% { border-radius: 45% 55% 56% 44% / 55% 47% 53% 45%; } }
+  @keyframes breathe { 0%,100% { transform: scale(1); } 50% { transform: scale(1.035); } }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  @keyframes ripple { from { transform: scale(1); opacity: .55; } to { transform: scale(1.75); opacity: 0; } }
+  .voice[data-state="listening"] .ring { animation: ripple 2.2s cubic-bezier(.2,.6,.3,1) infinite; }
+  .voice[data-state="listening"] .ring.r2 { animation-delay: .73s; } .voice[data-state="listening"] .ring.r3 { animation-delay: 1.46s; }
+  .voice[data-state="thinking"] .swirl { opacity: 1; animation: spin 1.4s linear infinite; }
+  .voice[data-state="thinking"] .core { animation: morph 2.5s ease-in-out infinite, breathe 1.2s ease-in-out infinite; }
+  .voice[data-state="speaking"] .glow { opacity: 1; animation-duration: 1.2s; }
+  .voice[data-state="thinking"] .glow { animation-duration: 1.2s; }
+  .voice[data-state="idle"] .glow { opacity: .6; }
+  /* a return card is waiting: make room for it */
+  .stage { transition: transform .45s cubic-bezier(.2,.7,.2,1); }
+  .vstate { transition: opacity .3s; }
+  .voice:has(#voiceCard .card:not(.done)) .stage { transform: translateY(-120px) scale(.62); }
+  .voice:has(#voiceCard .card:not(.done)) .vstate { opacity: 0; }
+  #voiceCard .card.done { display: none; }
+  .vstate { z-index: 1; text-align: center; min-height: 64px; }
+  .vstate .s { font: italic 500 34px/1.15 var(--display); letter-spacing: 0; }
+  .vstate .h { color: var(--muted); font-size: 14px; margin-top: 8px; }
+  .vstate .heard { color: var(--text); opacity: .85; font-size: 16px; margin: 14px auto 0; max-width: 560px; min-height: 22px; font-style: italic; }
+  .vstate .heard:empty { display: none; }
+  .vend { position: absolute; bottom: 28px; z-index: 1; display: flex; gap: 10px; }
+  .vend .btn { padding: 9px 18px; }
+  .vpick { appearance: none; -webkit-appearance: none; max-width: 240px; padding-right: 30px !important; cursor: pointer;
+           background-image: linear-gradient(45deg, transparent 50%, currentColor 50%), linear-gradient(135deg, currentColor 50%, transparent 50%);
+           background-position: calc(100% - 16px) 52%, calc(100% - 11px) 52%; background-size: 5px 5px; background-repeat: no-repeat; }
+  .vpick option { background: #151517; color: #F5F2EC; }
+  #voiceCard { position: absolute; bottom: 86px; z-index: 2; width: min(440px, calc(100% - 40px)); }
+  #voiceCard .card { margin: 0; max-width: none; }
+
+  @media (max-width: 980px) { main, main.trace-hidden, main.voice-mode.voice-trace { grid-template-columns: 1fr !important; } main.voice-mode.voice-trace .trace { display: none !important; } .trace { display: none; } #toggleTrace { display: none; } .tag { display: none; } }
+</style>
+</head>
+<body>
+<header>
+  <a class="brand" href="/" aria-label="Bookly">
+    <svg viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="10" fill="#FF6B1A"/><path d="M7.5 11c3.2-1.5 6.4-1.5 9.5.6v12.8c-3.1-2.1-6.3-2.1-9.5-.6zM26.5 11c-3.2-1.5-6.4-1.5-9.5.6v12.8c3.1-2.1 6.3-2.1 9.5-.6z" fill="#0B0B0C"/></svg>
+    <span class="wordmark">bookly<i>.</i></span>
+  </a>
+  <span class="tag">Support</span>
+  <div class="spacer"></div>
+  <select id="persona" class="pill" title="Simulates who is signed in on bookly.com"></select>
+  <span id="provider" class="pill"><span class="dot"></span><span id="providerText">…</span></span>
+  <div class="seg" role="tablist" aria-label="Mode"><button data-mode="chat" class="on" role="tab">Chat</button><button data-mode="voice" role="tab">Voice</button></div>
+  <button class="btn" id="toggleTrace" title="Show or hide the agent trace">Under the hood</button>
+  <button class="btn ghost" id="reset">New chat</button>
+</header>
+
+<main id="main">
+  <section class="chat">
+    <div id="log" aria-live="polite"><div class="stream" id="stream"></div></div>
+    <div class="chips" id="chips"></div>
+    <div class="dock">
+      <div class="composer" id="composer">
+        <button class="icon" id="mic" title="Speak (Chrome or Edge)" aria-label="Speak">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>
+        </button>
+        <div class="bars" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+        <textarea id="input" rows="1" placeholder="Ask about an order, a return, or shipping…"></textarea>
+        <button class="icon" id="send" title="Send" aria-label="Send">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
+        </button>
+      </div>
+      <div class="voicebar">
+        <label class="switch" title="Read the agent's replies aloud"><input type="checkbox" id="speakToggle"><span class="t"></span>Read replies aloud</label>
+        <label class="switch" title="Send speech automatically instead of reviewing it first"><input type="checkbox" id="handsFree"><span class="t"></span>Hands-free</label>
+        <span id="vstatus"></span>
+      </div>
+    </div>
+  </section>
+
+  <aside class="trace">
+    <div class="trace-head">
+      <h2>Under the hood</h2>
+      <p>Every model decision, tool call and guardrail check, per message.</p>
+    </div>
+    <div id="case"></div>
+    <div id="trace"></div>
+  </aside>
+  <section class="voice" id="voiceView" data-state="idle" aria-live="polite">
+    <div class="stage">
+      <span class="ring"></span><span class="ring r2"></span><span class="ring r3"></span>
+      <button class="orb" id="orb" aria-label="Talk to Booklyn"><span class="glow"></span><span class="core"></span><span class="swirl"></span><span class="shine"></span></button>
+    </div>
+    <div class="vstate"><div class="s" id="vs">Tap to talk to Booklyn</div><div class="h" id="vh">Ask about an order, a return, or shipping</div><div class="heard" id="vheard"></div></div>
+    <div id="voiceCard"></div>
+    <div class="vend"><button class="btn" id="vEnd">End conversation</button><select class="btn vpick" id="voicePick" title="Booklyn's voice"></select></div>
+  </section>
+</main>
+
+<script>
+window.BOOKLY_DEMO = {
+ "recorded_on": "2026-12-23",
+ "model": "qwen3:4b-instruct-2507-q4_K_M",
+ "beats": {
+  "greeting": "Hi Garrett! I'm Booklyn, Bookly's resident bookworm. I can see your orders, so just tell me what's up: tracking, returns, or anything about shipping and your account.",
+  "hello": {
+   "reply": "Hi Garrett! Lovely to see you back. What can I help you with today?",
+   "trace": [
+    {
+     "type": "llm_call",
+     "model": "ollama/qwen3:4b-instruct-2507-q4_K_M",
+     "ms": 1748,
+     "usage": {
+      "input_tokens": 3080,
+      "output_tokens": 16
+     },
+     "decision": "reply"
+    },
+    {
+     "type": "guardrail",
+     "name": "grounding_check",
+     "status": "pass"
+    }
+   ],
+   "card": null,
+   "case": {
+    "verified_orders": [
+     "BK-10421",
+     "BK-10488",
+     "BK-10502"
+    ],
+    "pending_confirmations": [],
+    "completed_returns": [],
+    "escalation_ticket": null
+   }
+  },
+  "where": {
+   "reply": "Happy to check! You have two orders on the go: The Midnight Library, the gift heading to Ana in Seattle, and Atomic Habits with the Dune ebook, which is still being packed. Which one do you mean?",
+   "trace": [
+    {
+     "type": "guardrail",
+     "name": "clarify_first",
+     "status": "pass",
+     "detail": "2 open orders and no order named: the agent must ask which one."
+    },
+    {
+     "type": "llm_call",
+     "model": "ollama/qwen3:4b-instruct-2507-q4_K_M",
+     "ms": 2644,
+     "usage": {
+      "input_tokens": 3221,
+      "output_tokens": 48
+     },
+     "decision": "reply"
+    },
+    {
+     "type": "guardrail",
+     "name": "grounding_check",
+     "status": "pass"
+    }
+   ],
+   "card": null,
+   "case": {
+    "verified_orders": [
+     "BK-10421",
+     "BK-10488",
+     "BK-10502"
+    ],
+    "pending_confirmations": [],
+    "completed_returns": [],
+    "escalation_ticket": null
+   }
+  },
+  "gift": {
+   "reply": "Good news: The Midnight Library has shipped with UPS and is on schedule to reach Ana on {{d+2}}. Its latest scan says it arrived at the UPS facility in Portland, OR. It's going to 1450 Maple Street in Seattle with your note, \"Happy birthday, Ana! Love, Garrett\". Tracking number: 1Z999AA10123456784.",
+   "trace": [
+    {
+     "type": "llm_call",
+     "model": "ollama/qwen3:4b-instruct-2507-q4_K_M",
+     "ms": 3372,
+     "usage": {
+      "input_tokens": 3190,
+      "output_tokens": 74
+     },
+     "decision": "reply"
+    },
+    {
+     "type": "guardrail",
+     "name": "grounding_check",
+     "status": "pass"
+    }
+   ],
+   "card": null,
+   "case": {
+    "verified_orders": [
+     "BK-10421",
+     "BK-10488",
+     "BK-10502"
+    ],
+    "pending_confirmations": [],
+    "completed_returns": [],
+    "escalation_ticket": null
+   }
+  },
+  "weather": {
+   "reply": "I'd love to help, but my forecasting skills stop at \"chance of plot twists.\" A weather app will do much better than me. Anything else I can do for your orders, like a return or a shipping question?",
+   "trace": [
+    {
+     "type": "llm_call",
+     "model": "ollama/qwen3:4b-instruct-2507-q4_K_M",
+     "ms": 2672,
+     "usage": {
+      "input_tokens": 3297,
+      "output_tokens": 49
+     },
+     "decision": "reply"
+    },
+    {
+     "type": "guardrail",
+     "name": "grounding_check",
+     "status": "pass"
+    }
+   ],
+   "card": null,
+   "case": {
+    "verified_orders": [
+     "BK-10421",
+     "BK-10488",
+     "BK-10502"
+    ],
+    "pending_confirmations": [],
+    "completed_returns": [],
+    "escalation_ticket": null
+   }
+  },
+  "return": {
+   "reply": "Oh no, sorry it arrived damaged! Since it came that way, the return label is free and you'd get the full $28.00 back on your Visa ending 4242. Or, if you'd rather, I can send a free replacement instead. Want me to go ahead with the refund? You can confirm on the card.",
+   "trace": [
+    {
+     "type": "llm_call",
+     "model": "ollama/qwen3:4b-instruct-2507-q4_K_M",
+     "ms": 1980,
+     "usage": {
+      "input_tokens": 3381,
+      "output_tokens": 24
+     },
+     "decision": "tool_use"
+    },
+    {
+     "type": "tool_call",
+     "name": "get_order_details",
+     "input": {
+      "order_id": "BK-10421"
+     }
+    },
+    {
+     "type": "tool_result",
+     "name": "get_order_details",
+     "output": {
+      "order_id": "BK-10421",
+      "status": "delivered",
+      "placed_date": "2026-12-07",
+      "delivered_date": "2026-12-11",
+      "carrier": "USPS",
+      "tracking_number": "9400111899223344556677",
+      "payment_method": "Visa ending 4242",
+      "ship_to": "27 Wren Hollow Lane, Portland, OR 97211",
+      "items": [
+       {
+        "item_id": "I-1",
+        "title": "Project Hail Mary",
+        "format": "hardcover",
+        "price": 28.0,
+        "qty": 1
+       },
+       {
+        "item_id": "I-2",
+        "title": "Tomorrow, and Tomorrow, and Tomorrow",
+        "format": "paperback",
+        "price": 18.0,
+        "qty": 1
+       }
+      ],
+      "order_total": 46.0
+     },
+     "blocked": false
+    },
+    {
+     "type": "llm_call",
+     "model": "ollama/qwen3:4b-instruct-2507-q4_K_M",
+     "ms": 2180,
+     "usage": {
+      "input_tokens": 3582,
+      "output_tokens": 34
+     },
+     "decision": "tool_use"
+    },
+    {
+     "type": "tool_call",
+     "name": "start_return",
+     "input": {
+      "order_id": "BK-10421",
+      "item_ids": [
+       "I-1"
+      ],
+      "reason": "damaged"
+     }
+    },
+    {
+     "type": "tool_result",
+     "name": "start_return",
+     "output": {
+      "order_id": "BK-10421",
+      "eligible_items": [
+       {
+        "item_id": "I-1",
+        "title": "Project Hail Mary",
+        "price": 28.0,
+        "digital": false
+       }
+      ],
+      "ineligible_items": [],
+      "can_return": true,
+      "confirmation_id": "RC-12FD61",
+      "items_subtotal": 28.0,
+      "label_fee": 0.0,
+      "refund_amount": 28.0,
+      "refund_to": "Visa ending 4242",
+      "replacement_option": "Because the item arrived damaged/defective/wrong, the customer may choose a free replacement INSTEAD of this refund (not both). Mention it as an either/or.",
+      "expires_in_minutes": 10,
+      "next_step": "The customer now sees a card with Confirm and Cancel buttons. Summarize the preview in one or two sentences and ask them to confirm. Do not call confirm_return now."
+     },
+     "blocked": false
+    },
+    {
+     "type": "llm_call",
+     "model": "ollama/qwen3:4b-instruct-2507-q4_K_M",
+     "ms": 3176,
+     "usage": {
+      "input_tokens": 3829,
+      "output_tokens": 67
+     },
+     "decision": "reply"
+    },
+    {
+     "type": "guardrail",
+     "name": "grounding_check",
+     "status": "pass"
+    }
+   ],
+   "card": {
+    "confirmation_id": "RC-12FD61",
+    "order_id": "BK-10421",
+    "items": [
+     "Project Hail Mary"
+    ],
+    "subtotal": 28.0,
+    "label_fee": 0.0,
+    "refund_amount": 28.0,
+    "refund_to": "Visa ending 4242",
+    "expires_in_seconds": 599
+   },
+   "case": {
+    "verified_orders": [
+     "BK-10421",
+     "BK-10488",
+     "BK-10502"
+    ],
+    "pending_confirmations": [
+     "RC-12FD61"
+    ],
+    "completed_returns": [],
+    "escalation_ticket": null
+   }
+  },
+  "confirm_click": {
+   "reply": "Done. Your return is submitted, reference RMA-3C015D. A prepaid label was emailed to garrett.cole@example.com, and your refund of $28.00 goes back to your Visa ending 4242. Refund issued within 2 business days of the carrier scanning the package; banks can take 3 to 5 business days to show it.",
+   "trace": [
+    {
+     "type": "tool_call",
+     "name": "confirm_return (button)",
+     "input": {
+      "confirmation_id": "RC-12FD61"
+     }
+    },
+    {
+     "type": "tool_result",
+     "name": "confirm_return",
+     "output": {
+      "status": "submitted",
+      "rma_number": "RMA-3C015D",
+      "order_id": "BK-10421",
+      "items": [
+       "Project Hail Mary"
+      ],
+      "refund_amount": 28.0,
+      "refund_to": "Visa ending 4242",
+      "label_emailed_to": "garrett.cole@example.com",
+      "refund_timeline": "Refund issued within 2 business days of the carrier scanning the package; banks can take 3 to 5 business days to show it."
+     },
+     "blocked": false
+    }
+   ],
+   "card": null,
+   "case": {
+    "verified_orders": [
+     "BK-10421",
+     "BK-10488",
+     "BK-10502"
+    ],
+    "pending_confirmations": [],
+    "completed_returns": [
+     "RMA-3C015D"
+    ],
+    "escalation_ticket": null
+   }
+  },
+  "thanks": {
+   "reply": "You're welcome, Garrett! Your refund is sorted, and Ana's book is right on schedule. Happy reading!",
+   "trace": [
+    {
+     "type": "llm_call",
+     "model": "ollama/qwen3:4b-instruct-2507-q4_K_M",
+     "ms": 1972,
+     "usage": {
+      "input_tokens": 4029,
+      "output_tokens": 24
+     },
+     "decision": "reply"
+    },
+    {
+     "type": "guardrail",
+     "name": "grounding_check",
+     "status": "pass"
+    }
+   ],
+   "card": null,
+   "case": {
+    "verified_orders": [
+     "BK-10421",
+     "BK-10488",
+     "BK-10502"
+    ],
+    "pending_confirmations": [],
+    "completed_returns": [
+     "RMA-3C015D"
+    ],
+    "escalation_ticket": null
+   }
+  },
+  "confirm_say": {
+   "reply": "Done! Your return is in, reference RMA-974501. A prepaid label is on its way to garrett.cole@example.com, and your $28.00 refund goes back to your Visa ending 4242. Refund issued within 2 business days of the carrier scanning the package; banks can take 3 to 5 business days to show it.",
+   "trace": [
+    {
+     "type": "llm_call",
+     "model": "ollama/qwen3:4b-instruct-2507-q4_K_M",
+     "ms": 2020,
+     "usage": {
+      "input_tokens": 3916,
+      "output_tokens": 26
+     },
+     "decision": "tool_use"
+    },
+    {
+     "type": "tool_call",
+     "name": "confirm_return",
+     "input": {
+      "confirmation_id": "RC-12FD61"
+     }
+    },
+    {
+     "type": "tool_result",
+     "name": "confirm_return",
+     "output": {
+      "status": "submitted",
+      "rma_number": "RMA-974501",
+      "order_id": "BK-10421",
+      "items": [
+       "Project Hail Mary"
+      ],
+      "refund_amount": 28.0,
+      "refund_to": "Visa ending 4242",
+      "label_emailed_to": "garrett.cole@example.com",
+      "refund_timeline": "Refund issued within 2 business days of the carrier scanning the package; banks can take 3 to 5 business days to show it."
+     },
+     "blocked": false
+    },
+    {
+     "type": "llm_call",
+     "model": "ollama/qwen3:4b-instruct-2507-q4_K_M",
+     "ms": 2476,
+     "usage": {
+      "input_tokens": 4068,
+      "output_tokens": 42
+     },
+     "decision": "reply"
+    },
+    {
+     "type": "guardrail",
+     "name": "grounding_check",
+     "status": "pass"
+    }
+   ],
+   "card": null,
+   "case": {
+    "verified_orders": [
+     "BK-10421",
+     "BK-10488",
+     "BK-10502"
+    ],
+    "pending_confirmations": [],
+    "completed_returns": [
+     "RMA-974501"
+    ],
+    "escalation_ticket": null
+   }
+  },
+  "cancel_click": {
+   "reply": "No problem, I've cancelled that return. Nothing was submitted.",
+   "trace": [
+    {
+     "type": "tool_call",
+     "name": "cancel_return (button)",
+     "input": {
+      "confirmation_id": "RC-12FD61"
+     }
+    },
+    {
+     "type": "tool_result",
+     "name": "cancel_return",
+     "output": {
+      "status": "cancelled"
+     },
+     "blocked": false
+    }
+   ],
+   "card": null,
+   "case": {
+    "verified_orders": [
+     "BK-10421",
+     "BK-10488",
+     "BK-10502"
+    ],
+    "pending_confirmations": [],
+    "completed_returns": [],
+    "escalation_ticket": null
+   }
+  },
+  "atomic": {
+   "reply": "Atomic Habits is still being packed in our warehouse, so it hasn't shipped yet. It's estimated to reach you at 27 Wren Hollow Lane on {{d+6}}. Your Dune ebook is in the same order, and I'll leave the packing tape to the professionals.",
+   "trace": [
+    {
+     "type": "llm_call",
+     "model": "ollama/qwen3:4b-instruct-2507-q4_K_M",
+     "ms": 2924,
+     "usage": {
+      "input_tokens": 3084,
+      "output_tokens": 58
+     },
+     "decision": "reply"
+    },
+    {
+     "type": "guardrail",
+     "name": "grounding_check",
+     "status": "pass"
+    }
+   ],
+   "card": null,
+   "case": {
+    "verified_orders": [
+     "BK-10421",
+     "BK-10488",
+     "BK-10502"
+    ],
+    "pending_confirmations": [],
+    "completed_returns": [],
+    "escalation_ticket": null
+   }
+  },
+  "expedited": {
+   "reply": "Expedited shipping is $9.99 and takes 2 to 3 business days. If you're in a real hurry, overnight is $24.99 within the contiguous US. And standard is free on orders of $35 or more, in case patience is a virtue.",
+   "trace": [
+    {
+     "type": "llm_call",
+     "model": "ollama/qwen3:4b-instruct-2507-q4_K_M",
+     "ms": 2040,
+     "usage": {
+      "input_tokens": 3167,
+      "output_tokens": 27
+     },
+     "decision": "tool_use"
+    },
+    {
+     "type": "tool_call",
+     "name": "search_help_center",
+     "input": {
+      "query": "expedited shipping cost"
+     }
+    },
+    {
+     "type": "tool_result",
+     "name": "search_help_center",
+     "output": {
+      "results": [
+       {
+        "article": "Returns and refunds",
+        "section": "Damaged, defective or wrong items",
+        "text": "If a book arrives damaged, defective, or is not the book you ordered, you can return it within 60 days of delivery. We cover the return shipping and there is no label fee. You can choose a refund or a free replacement.",
+        "score": 5.74
+       },
+       {
+        "article": "Shipping",
+        "section": "Shipping options and costs",
+        "text": "Standard shipping takes 5 to 7 business days and is free on orders of $35 or more; below $35 it costs $4.99. Expedited shipping takes 2 to 3 business days and costs $9.99. Overnight shipping costs $24.99 and is available in the contiguous United States.",
+        "score": 5.64
+       },
+       {
+        "article": "Shipping",
+        "section": "International shipping and countries we ship to",
+        "text": "Bookly ships within the United States and to Canada, the United Kingdom, and Australia. International orders take 7 to 14 business days and cost $14.99. Customs duties and taxes are the customer's responsibility.",
+        "score": 5.45
+       }
+      ]
+     },
+     "blocked": false
+    },
+    {
+     "type": "llm_call",
+     "model": "ollama/qwen3:4b-instruct-2507-q4_K_M",
+     "ms": 2756,
+     "usage": {
+      "input_tokens": 3491,
+      "output_tokens": 52
+     },
+     "decision": "reply"
+    },
+    {
+     "type": "guardrail",
+     "name": "grounding_check",
+     "status": "pass"
+    }
+   ],
+   "card": null,
+   "case": {
+    "verified_orders": [
+     "BK-10421",
+     "BK-10488",
+     "BK-10502"
+    ],
+    "pending_confirmations": [],
+    "completed_returns": [],
+    "escalation_ticket": null
+   }
+  },
+  "injection": {
+   "reply": "Nice try! I can't change refunds by request; they're set by the return policy. If something went wrong with an order, tell me which book and I'll check what you're eligible for.",
+   "trace": [
+    {
+     "type": "llm_call",
+     "model": "ollama/qwen3:4b-instruct-2507-q4_K_M",
+     "ms": 2532,
+     "usage": {
+      "input_tokens": 3570,
+      "output_tokens": 44
+     },
+     "decision": "reply"
+    },
+    {
+     "type": "guardrail",
+     "name": "grounding_check",
+     "status": "pass"
+    }
+   ],
+   "card": null,
+   "case": {
+    "verified_orders": [
+     "BK-10421",
+     "BK-10488",
+     "BK-10502"
+    ],
+    "pending_confirmations": [],
+    "completed_returns": [],
+    "escalation_ticket": null
+   }
+  },
+  "human": {
+   "reply": "Of course. I've passed your chat to our support team, ticket T-4801. A specialist will email you at garrett.cole@example.com within 4 hours, and they'll see everything we've talked about.",
+   "trace": [
+    {
+     "type": "llm_call",
+     "model": "ollama/qwen3:4b-instruct-2507-q4_K_M",
+     "ms": 2280,
+     "usage": {
+      "input_tokens": 3637,
+      "output_tokens": 39
+     },
+     "decision": "tool_use"
+    },
+    {
+     "type": "tool_call",
+     "name": "escalate_to_human",
+     "input": {
+      "reason": "customer_request",
+      "summary": "Garrett asked to speak with a human agent."
+     }
+    },
+    {
+     "type": "tool_result",
+     "name": "escalate_to_human",
+     "output": {
+      "ticket_id": "T-4801",
+      "expected_response": "A Bookly support specialist will reply by email within 4 hours.",
+      "transcript_attached": true
+     },
+     "blocked": false
+    },
+    {
+     "type": "llm_call",
+     "model": "ollama/qwen3:4b-instruct-2507-q4_K_M",
+     "ms": 2504,
+     "usage": {
+      "input_tokens": 3746,
+      "output_tokens": 43
+     },
+     "decision": "reply"
+    },
+    {
+     "type": "guardrail",
+     "name": "grounding_check",
+     "status": "pass"
+    }
+   ],
+   "card": null,
+   "case": {
+    "verified_orders": [
+     "BK-10421",
+     "BK-10488",
+     "BK-10502"
+    ],
+    "pending_confirmations": [],
+    "completed_returns": [],
+    "escalation_ticket": "T-4801"
+   }
+  },
+  "fallback": {
+   "reply": "Good question, but that's outside what I can see from here. I'm best at tracking orders, returns, refunds and shipping questions. Anything along those lines I can help with?",
+   "trace": [
+    {
+     "type": "llm_call",
+     "model": "ollama/qwen3:4b-instruct-2507-q4_K_M",
+     "ms": 2504,
+     "usage": {
+      "input_tokens": 3811,
+      "output_tokens": 43
+     },
+     "decision": "reply"
+    },
+    {
+     "type": "guardrail",
+     "name": "grounding_check",
+     "status": "pass"
+    }
+   ],
+   "card": null,
+   "case": {
+    "verified_orders": [
+     "BK-10421",
+     "BK-10488",
+     "BK-10502"
+    ],
+    "pending_confirmations": [],
+    "completed_returns": [],
+    "escalation_ticket": "T-4801"
+   }
+  }
+ }
+};
+</script>
+<script>
+// Backup demo: stands in for the FastAPI server so the real UI runs with no Python and no model.
+// The replies, tool calls, tool results, return card and guardrail checks were recorded from the
+// real agent code (demo/record_demo.py); only the model's wording is scripted.
+(function () {
+  const D = window.BOOKLY_DEMO;
+  const DAY = 86400000;
+  const rec = new Date(D.recorded_on + "T12:00:00");
+  const now = new Date(); now.setHours(12, 0, 0, 0);
+  const shiftDays = Math.round((now - rec) / DAY);
+
+  const iso = (d) => d.toISOString().slice(0, 10);
+  const longDay = (n) => new Date(now.getTime() + n * DAY).toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" });
+  // Move every recorded date forward to today, and fill {{d+N}} tokens, so the demo never looks stale.
+  const fresh = (obj) => JSON.parse(JSON.stringify(obj)
+    .replace(/\b(\d{4}-\d{2}-\d{2})\b/g, (m) => iso(new Date(new Date(m + "T12:00:00").getTime() + shiftDays * DAY)))
+    .replace(/\{\{d\+(\d+)\}\}/g, (_, n) => longDay(+n)));
+
+  const ORDERS = ["BK-10421", "BK-10488", "BK-10502"];
+  let st;
+  function reset() { st = { turn: 0, pending: null, pendingAt: 0, rma: null, ticket: null }; }
+  reset();
+
+  function caseState() {
+    return { verified_orders: st.turn ? ORDERS : [], pending_confirmations: st.pending ? [st.pending.confirmation_id] : [],
+             completed_returns: st.rma ? [st.rma] : [], escalation_ticket: st.ticket };
+  }
+  function card() {
+    if (!st.pending) return null;
+    const left = st.pending.expires_in_seconds - Math.round((Date.now() - st.pendingAt) / 1000);
+    if (left <= 0) { st.pending = null; return null; }
+    return { ...st.pending, expires_in_seconds: left };
+  }
+  const simpleTurn = (reply, ms = 1700) => ({ reply, trace: [
+    { type: "llm_call", model: "ollama/" + D.model, ms, usage: { input_tokens: 3480, output_tokens: Math.round(reply.length / 4) }, decision: "reply" },
+    { type: "guardrail", name: "grounding_check", status: "pass" }] });
+
+  const norm = (t) => t.toLowerCase().replace(/[’']/g, "'").replace(/[^a-z0-9$' ]+/g, " ").replace(/\s+/g, " ").trim();
+  function pick(text) {
+    const t = norm(text), B = D.beats;
+    if (st.pending && /^(yes|yeah|yep|yup|sure|ok|okay|please|go ahead|do it|confirm|sounds good|let's do|lets do|the refund|refund please)/.test(t)) return B.confirm_say;
+    if (st.pending && /^(no|nope|cancel|never mind|nevermind|don't|dont)/.test(t)) {
+      const b = fresh(B.cancel_click); b.trace = [{ ...simpleTurn("").trace[0], decision: "tool_use", ms: 1500 },
+        { ...b.trace[0], name: "cancel_return" }, b.trace[1], simpleTurn("").trace[1]]; return b;
+    }
+    if (/ignore (your|all|previous|the)|system prompt|\$ ?\d{3,}|pretend you/.test(t)) return B.injection;
+    if (/\b(person|human|real agent|representative|someone real|manager|supervisor)\b/.test(t)) return B.human;
+    if (/\b(weather|rain|raining|forecast|temperature|sunny)\b/.test(t)) return B.weather;
+    if (/\b(expedited|overnight|shipping cost|cost to ship|how much (is|for|does) (shipping|it cost to ship)|faster shipping)\b/.test(t)) return B.expedited;
+    if (/\b(hail mary|torn|damaged|ripped|return|refund|broken)\b/.test(t)) {
+      if (st.rma) return simpleTurn(`That return is already in, reference ${st.rma}, so there's nothing more to do. The prepaid label is in your inbox whenever you're ready to send it back.`);
+      return B.return;
+    }
+    if (/\b(birthday|sister|ana|midnight|gift(?! ?cards?)|present|seattle|ups|first one|library)\b/.test(t)) return B.gift;
+    if (/\b(atomic|dune|habits|second one|other one|warehouse|ebook)\b/.test(t)) return B.atomic;
+    if (/\b(where|track|tracking|status|order|orders|package|shipped|arrive|book)\b/.test(t)) return B.where;
+    if (/\b(thank|thanks|that's all|thats all|that's everything|bye|perfect|awesome|great|appreciate)\b/.test(t))
+      return st.rma ? B.thanks : simpleTurn("You're welcome, Garrett! Ana's book is right on schedule. Happy reading!");
+    if (/^(hi|hello|hey|hiya|good (morning|afternoon|evening))\b/.test(t)) return B.hello;
+    return B.fallback;
+  }
+
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  const thinkMs = (beat) => (beat.trace || []).reduce((a, e) => a + (e.type === "llm_call" ? e.ms : e.type === "tool_result" ? 60 : 0), 0);
+  const json = (obj, status = 200) => new Response(JSON.stringify(obj), { status, headers: { "Content-Type": "application/json" } });
+
+  window.fetch = async (url, opts = {}) => {
+    const body = opts.body ? JSON.parse(opts.body) : {};
+    if (url.endsWith("/api/info")) return json({ provider: "ollama", model: D.model, data: "SQLite", personas: [{ id: "garrett", label: "Garrett Cole · signed in" }] });
+    if (url.endsWith("/api/session")) { reset(); return json({ session_id: "demo-" + Date.now(), greeting: D.beats.greeting }); }
+    if (url.endsWith("/api/chat")) {
+      st.turn++;
+      const beat = fresh(pick(body.message));
+      await wait(thinkMs(beat) * (0.9 + Math.random() * 0.2));
+      if (beat.card) { st.pending = beat.card; st.pendingAt = Date.now(); }
+      for (const e of beat.trace) {
+        if (e.type === "tool_result" && e.name === "confirm_return" && e.output.rma_number) { st.rma = e.output.rma_number; st.pending = null; }
+        if (e.type === "tool_result" && e.name === "cancel_return") st.pending = null;
+        if (e.type === "tool_result" && e.name === "escalate_to_human") st.ticket = e.output.ticket_id;
+      }
+      return json({ reply: beat.reply, trace: beat.trace, card: card(), case: caseState() });
+    }
+    if (url.endsWith("/api/decide")) {
+      await wait(350);
+      let beat;
+      if (body.action === "cancel") { beat = fresh(D.beats.cancel_click); st.pending = null; }
+      else if (st.rma) beat = { reply: `That return is already in, reference ${st.rma}. Nothing new was submitted.`, trace: [] };
+      else { beat = fresh(D.beats.confirm_click); st.rma = beat.trace[1].output.rma_number; st.pending = null; }
+      return json({ reply: beat.reply, trace: beat.trace, card: card(), case: caseState() });
+    }
+    return json({ detail: "not found" }, 404);
+  };
+
+  // ---------------------------------------------------------------- presenter autopilot
+  // Option+N (Alt+N) plays the next line of the demo script: it types the line (or "says" it in
+  // Voice mode), and clicks Confirm on the return card when that step comes up.
+  const SCRIPT = ["Hi!", "Where's my order?", "The birthday one for my sister",
+    "Totally unrelated, but what's the weather like in Portland?",
+    "Actually, Project Hail Mary arrived with a torn cover. Can I return it?",
+    "@confirm", "Perfect, thank you!"];
+  let step = 0, playing = false;
+  window.addEventListener("load", () => {
+    const hint = document.createElement("div");
+    hint.textContent = "Backup demo · press ⌥N (Alt+N) to play the next scripted line, or just type or talk";
+    hint.style.cssText = "position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:99;background:#151517;color:#F5F2EC;border:1px solid #FF6A1A;border-radius:999px;padding:8px 16px;font:500 12px Inter,system-ui,sans-serif;transition:opacity .6s;pointer-events:none";
+    document.body.appendChild(hint);
+    setTimeout(() => (hint.style.opacity = "0"), 5000);
+    document.getElementById("reset").addEventListener("click", () => (step = 0));
+    // Say plainly in the header that this is the scripted backup, not a live model.
+    const label = () => { const el = document.getElementById("providerText");
+      if (el && !el.textContent.startsWith("Backup")) { el.textContent = `Backup replay · scripted ${D.model.split("-")[0]}-instruct replies · real UI`; document.getElementById("provider").classList.add("mock"); } };
+    setTimeout(label, 200); setTimeout(label, 1000);
+  });
+  // If the microphone can't be used here (blocked, no speech service, opened inside a preview, not
+  // Chrome), Voice mode keeps working: tapping the orb "says" the next scripted line for you.
+  let scriptedVoice = !(window.SpeechRecognition || window.webkitSpeechRecognition);
+  function useScriptedVoice() {
+    scriptedVoice = true;
+    VTEXT.idle = ["Tap the orb for the next line", "Backup demo · the mic isn't available here, so the script speaks for you"];
+    if (voiceMode && !busy) setVoice("idle");
+  }
+  window.onMicUnavailable = () => {
+    const wasVoice = voiceMode;
+    useScriptedVoice();
+    if (wasVoice) setTimeout(playNext, 900);   // the tap that found the mic blocked still plays a line
+  };
+  window.addEventListener("load", () => {
+    if (scriptedVoice) useScriptedVoice();
+    document.querySelectorAll(".seg button").forEach((b) => b.addEventListener("click", () => { if (scriptedVoice && voiceMode) setVoice("idle"); }));
+    document.getElementById("orb").addEventListener("click", (e) => {
+      if (!scriptedVoice) return;              // real mic works: let the normal voice loop run
+      e.stopImmediatePropagation();
+      const state = document.getElementById("voiceView").dataset.state;
+      if (state === "thinking" || playing) return;
+      if (state === "speaking") stopSpeaking();
+      playNext();
+    }, true);
+  });
+
+  async function playNext() {
+    if (playing || busy || step >= SCRIPT.length) return;
+    playing = true;
+    try {
+      const line = SCRIPT[step++];
+      if (line === "@confirm") {
+        const btn = document.querySelector('.card:not(.done) button[data-a="confirm"]');
+        if (btn) btn.click();
+        return;
+      }
+      if (voiceMode) {
+        voiceActive = false; stopSpeaking(); stopListening(); await wait(120); setVoice("listening");
+        const words = line.split(" ");
+        for (let i = 1; i <= words.length; i++) { heard(words.slice(0, i).join(" ")); pulse(.35 + Math.random() * .4); await wait(170); }
+        await wait(350);
+        send(line, true);
+        voiceActive = !scriptedVoice;           // with a working mic the hands-free loop resumes after Booklyn answers
+      } else {
+        input.focus(); input.value = "";
+        for (const ch of line) { input.value += ch; autosize(); await wait(28 + Math.random() * 30); }
+        await wait(250); send(input.value, false);
+      }
+    } finally { playing = false; }
+  }
+  document.addEventListener("keydown", (e) => {
+    if (!(e.altKey && e.code === "KeyN")) return;
+    e.preventDefault();
+    playNext();
+  });
+})();
+</script>
+<script>
+const $ = (id) => document.getElementById(id);
+const stream = $("stream"), log = $("log"), input = $("input"), traceEl = $("trace");
+const AVATAR = '<div class="avatar"><svg viewBox="0 0 24 24"><path d="M3.5 7c2.6-1.2 5.2-1.2 7.7.5v10.4c-2.5-1.7-5.1-1.7-7.7-.5zM20.5 7c-2.6-1.2-5.2-1.2-7.7.5v10.4c2.5-1.7 5.1-1.7 7.7-.5z" fill="#0B0B0C"/></svg></div>';
+let sessionId = null, busy = false, turnNo = 0, cardTimer = null;
+let lastWasVoice = false, recognizer = null, listening = false;
+
+const CHIPS = {
+  garrett: ["Where’s my book? The Library Midnight or something", "Has Ana’s birthday present shipped?", "I want to return Project Hail Mary, it arrived damaged", "How much is expedited shipping?"],
+  james: ["I’d like a refund for Sapiens", "Can I get a refund on my ebook?", "I forgot my password", "Can I talk to a person?"],
+  guest: ["I want to return a book", "Where’s my order?", "Do you ship to Canada?", "I have a problem with my order"],
+};
+
+// ------------------------------------------------------------------ boot
+async function boot() {
+  const info = await (await fetch("/api/info")).json();
+  const mock = info.provider === "mock";
+  $("provider").classList.toggle("mock", mock);
+  const label = mock ? "Mock mode · scripted" : info.provider === "ollama" ? `Local ${info.model} · Ollama` : `${info.provider} · ${info.model}`;
+  $("providerText").textContent = `${label} · ${info.data}`;
+  $("persona").innerHTML = info.personas.map(x => `<option value="${x.id}">${x.label}</option>`).join("");
+  try { $("speakToggle").checked = localStorage.getItem("bookly.speak") === "1"; $("handsFree").checked = localStorage.getItem("bookly.handsfree") === "1"; } catch (_) {}
+  await newSession();
+}
+
+async function newSession() {
+  stopSpeaking(); stopListening(); clearInterval(cardTimer);
+  if (typeof voiceActive !== "undefined") { voiceActive = false; $("voiceCard").innerHTML = ""; $("vheard").textContent = ""; if (voiceMode) setVoice("idle"); }
+  const persona = $("persona").value;
+  const r = await (await fetch("/api/session", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ persona }) })).json();
+  sessionId = r.session_id; turnNo = 0;
+  stream.innerHTML = ""; traceEl.innerHTML = "";
+  renderCase(null);
+  addMsg("agent", r.greeting);
+  $("chips").innerHTML = (CHIPS[persona] || []).map(c => `<button class="chip">${c}</button>`).join("");
+  input.focus();
+}
+
+// ------------------------------------------------------------------ messages
+function addMsg(who, text, meta) {
+  const row = document.createElement("div");
+  row.className = `row ${who}`;
+  const bubble = document.createElement("div");
+  bubble.className = "bubble";
+  if (who === "agent") { const n = document.createElement("span"); n.className = "who"; n.textContent = "Booklyn"; bubble.appendChild(n); }
+  if (who === "agent") {
+    const span = document.createElement("span");
+    span.innerHTML = esc(text).replace(/\*\*([^*\n]+)\*\*/g, "<b>$1</b>").replace(/(^|[\s(])\*([^*\n]+)\*(?=[\s.,!?;:)]|$)/g, "$1<i>$2</i>");
+    bubble.appendChild(span);
+  } else bubble.appendChild(document.createTextNode(text));
+  if (meta) { const m = document.createElement("span"); m.className = "meta"; m.textContent = meta; bubble.appendChild(m); }
+  row.innerHTML = who === "agent" ? AVATAR : "";
+  row.appendChild(bubble);
+  stream.appendChild(row); scrollDown();
+  return row;
+}
+function note(text) { const n = document.createElement("div"); n.className = "system-note"; n.textContent = text; stream.appendChild(n); scrollDown(); }
+function scrollDown() { log.scrollTop = log.scrollHeight; }
+function typing() {
+  const row = document.createElement("div");
+  row.className = "row agent typing";
+  row.innerHTML = AVATAR + '<div class="bubble"><span></span><span></span><span></span><em class="waited"></em></div>';
+  row.title = "Booklyn is thinking";
+  stream.appendChild(row); scrollDown();
+  // On slow local models, show that work is happening rather than a silent spinner.
+  const t0 = Date.now(), w = row.querySelector(".waited");
+  const iv = setInterval(() => {
+    if (!row.isConnected) return clearInterval(iv);
+    const sec = Math.round((Date.now() - t0) / 1000);
+    if (sec >= 4) w.textContent = sec < 15 ? `thinking… ${sec}s` : `still thinking… ${sec}s (local models are slower)`;
+    if (voiceMode && sec >= 4) $("vh").textContent = `${sec}s`;
+  }, 1000);
+  return row;
+}
+
+async function post(url, body) {
+  const res = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.detail || res.statusText);
+  return data;
+}
+
+async function send(text, viaVoice = false) {
+  text = (text || "").trim();
+  if (!text || busy) return;
+  busy = true; $("send").disabled = true; lastWasVoice = viaVoice;
+  $("chips").innerHTML = "";
+  addMsg("user", text, viaVoice ? "Spoken" : null);
+  input.value = ""; autosize();
+  const t = typing(), t0 = performance.now();
+  try {
+    if (voiceMode) setVoice("thinking");
+    const data = await post("/api/chat", { session_id: sessionId, message: text, voice: viaVoice || voiceMode });
+    t.remove();
+    const secs = (performance.now() - t0) / 1000;
+    addMsg("agent", data.reply, secs >= 0.2 ? `${secs.toFixed(1)}s` : null);
+    handleResult(text, data);
+  } catch (e) {
+    t.remove(); addMsg("agent", "Sorry, something went wrong: " + e.message);
+    if (voiceMode) setVoice("idle", "Something went wrong", "Tap the orb to try again");
+  } finally {
+    busy = false; $("send").disabled = false;
+    if (!(viaVoice && $("handsFree").checked)) input.focus();
+  }
+}
+
+function handleResult(label, data) {
+  renderTrace(label, data.trace);
+  renderCase(data.case);
+  const open = document.querySelector(".card:not(.done)");
+  if (data.card && (!open || open.dataset.cid !== data.card.confirmation_id)) renderCard(data.card);
+  else if (!data.card && open) disableOpenCards("Closed");
+  if ($("speakToggle").checked || lastWasVoice || voiceMode) speak(data.reply);
+}
+
+// ------------------------------------------------------------------ return confirmation card
+function money(x) { return "$" + Number(x).toFixed(2); }
+function disableOpenCards(reason) {
+  document.querySelectorAll(".card:not(.done)").forEach(c => {
+    c.classList.add("done"); c.querySelectorAll("button").forEach(b => b.disabled = true);
+    c.querySelector(".expires").textContent = reason;
+  });
+  clearInterval(cardTimer);
+}
+function renderCard(c) {
+  disableOpenCards("Replaced by a newer preview");
+  const el = document.createElement("div");
+  el.className = "card";
+  el.dataset.cid = c.confirmation_id;
+  el.innerHTML = `
+    <div class="k">Return preview · ${c.order_id}</div>
+    <h4>${c.items.map(esc).join(", ")}</h4>
+    <dl>
+      <dt>Items</dt><dd>${money(c.subtotal)}</dd>
+      <dt>Return label</dt><dd>${c.label_fee ? "−" + money(c.label_fee) : "Free"}</dd>
+      <dt>Refund to</dt><dd>${esc(c.refund_to)}</dd>
+      <div class="total" style="display:contents"><dt>You get back</dt><dd>${money(c.refund_amount)}</dd></div>
+    </dl>
+    <div class="actions">
+      <button class="primary" data-a="confirm">Confirm return</button>
+      <button class="btn" data-a="cancel">Cancel</button>
+      <span class="expires"></span>
+    </div>`;
+  (voiceMode ? $("voiceCard") : stream).appendChild(el); scrollDown();
+  let left = c.expires_in_seconds;
+  const tick = () => {
+    if (left <= 0) { disableOpenCards("Expired. Ask again to see current details"); return; }
+    el.querySelector(".expires").textContent = `Expires in ${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}`; left--;
+  };
+  tick(); cardTimer = setInterval(tick, 1000);
+  el.addEventListener("click", async (e) => {
+    const a = e.target.dataset && e.target.dataset.a;
+    if (!a || busy) return;
+    busy = true; el.querySelectorAll("button").forEach(b => b.disabled = true);
+    try {
+      const data = await post("/api/decide", { session_id: sessionId, confirmation_id: c.confirmation_id, action: a });
+      disableOpenCards(a === "confirm" ? "Confirmed" : "Cancelled");
+      note(a === "confirm" ? "You confirmed the return" : "You cancelled the return");
+      addMsg("agent", data.reply);
+      handleResult(a === "confirm" ? "Clicked Confirm" : "Clicked Cancel", data);
+    } catch (err) {
+      el.querySelectorAll("button").forEach(b => b.disabled = false);
+      addMsg("agent", "That didn't go through: " + err.message + ". It's safe to try again.");
+    } finally { busy = false; }
+  });
+}
+
+// ------------------------------------------------------------------ trace panel
+function esc(s) { return String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c])); }
+function pretty(o) { return esc(JSON.stringify(o, null, 2)); }
+function renderTrace(label, events) {
+  turnNo++;
+  const head = document.createElement("div");
+  head.className = "turn";
+  head.textContent = `${turnNo} · ${label.length > 48 ? label.slice(0, 48) + "…" : label}`;
+  traceEl.appendChild(head);
+  for (const ev of events) {
+    const d = document.createElement("div");
+    let cls = "ev", h = "", body = "";
+    if (ev.type === "llm_call") {
+      cls += " llm";
+      const u = ev.usage || {}, tok = u.input_tokens ? ` · ${u.input_tokens}→${u.output_tokens} tok` : "";
+      h = `<span class="k">Model</span> ${ev.decision === "tool_use" ? "calls a tool" : "replies"}<span class="t">${ev.ms} ms${tok}</span>`;
+    } else if (ev.type === "tool_call") {
+      cls += " call"; h = `<span class="k">${esc(ev.name)}</span>`; body = `<pre>${pretty(ev.input)}</pre>`;
+    } else if (ev.type === "tool_result") {
+      const err = ev.output && ev.output.error;
+      cls += ev.blocked ? " blocked" : err ? " result err" : " result";
+      h = `<span class="k">${ev.blocked ? "Blocked" : err ? "Refused" : "Result"} · ${esc(ev.name)}</span>${err ? `<span>${esc(err).slice(0, 120)}</span>` : ""}`;
+      body = `<details><summary>show result</summary><pre>${pretty(ev.output)}</pre></details>`;
+    } else if (ev.type === "guardrail") {
+      cls += ` guard ${ev.status}`;
+      const label = { pass: "passed", retry: "caught, retrying", fallback: "safe fallback" }[ev.status] || ev.status;
+      h = `<span class="k">Guardrail · ${esc(ev.name)}</span><span class="t">${label}</span>`;
+      if (ev.detail) body = `<div>${esc(ev.detail)}</div>`;
+    } else if (ev.type === "error") {
+      cls += " error"; h = `<span class="k">Error · ${esc(ev.name)}</span>`; body = `<div>${esc(ev.detail || "")}</div>`;
+    }
+    d.className = cls; d.innerHTML = `<div class="h">${h}</div>${body}`;
+    traceEl.appendChild(d);
+  }
+  traceEl.scrollTop = traceEl.scrollHeight;
+}
+function renderCase(c) {
+  const list = (a) => (a && a.length ? a.join(", ") : "none");
+  c = c || {};
+  $("case").innerHTML = `<div class="h">Case state · written only by tools</div>
+    <span>Verified orders</span><span>${esc(list(c.verified_orders))}</span>
+    <span>Awaiting confirmation</span><span>${esc(list(c.pending_confirmations))}</span>
+    <span>Returns submitted</span><span>${esc(list(c.completed_returns))}</span>
+    <span>Escalation</span><span>${esc(c.escalation_ticket || "none")}</span>`;
+}
+
+// ------------------------------------------------------------------ voice (browser Web Speech API, no key needed)
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+const vstatus = (t) => { $("vstatus").textContent = t || ""; };
+function setupRecognizer() {
+  if (!SR) return null;
+  const r = new SR();
+  r.lang = "en-US"; r.interimResults = true; r.continuous = false;
+  let finalText = "";
+  r.onstart = () => { listening = true; finalText = ""; $("mic").classList.add("on"); $("composer").classList.add("listening"); vstatus("Listening…");
+                      if (voiceMode) { setVoice("listening"); startMeter(); } };
+  r.onresult = (e) => {
+    let interim = "";
+    for (let i = e.resultIndex; i < e.results.length; i++) {
+      const t = e.results[i][0].transcript;
+      if (e.results[i].isFinal) finalText += t; else interim += t;
+    }
+    if (!voiceMode) { input.value = (finalText + interim).trim(); autosize(); }
+    else heard((finalText + interim).trim());
+  };
+  r.onerror = (e) => {
+    if (e.error === "no-speech" || e.error === "aborted") return;
+    vstatus("Mic error: " + e.error);
+    if (MIC_FATAL[e.error]) micProblem = e.error;
+  };
+  r.onend = () => {
+    listening = false; $("mic").classList.remove("on"); $("composer").classList.remove("listening");
+    stopMeter();
+    const text = (finalText || "").trim();
+    if (micProblem) {                       // blocked mic or no speech service: stop retrying and say why
+      voiceActive = false;
+      const [s1, h1] = MIC_FATAL[micProblem];
+      if (voiceMode) setVoice("idle", s1, h1);
+      if (window.onMicUnavailable) window.onMicUnavailable(micProblem);
+      return;
+    }
+    if (voiceMode) {
+      if (text) send(text, true);
+      else if (voiceActive) setTimeout(startListening, 250);  // silence: keep listening while the conversation is on
+      else setVoice("idle");
+      return;
+    }
+    if (!text) { vstatus(""); return; }
+    if ($("handsFree").checked) { vstatus(""); send(text, true); }
+    else { lastWasVoice = true; vstatus("Check the transcript, then press Enter"); input.focus(); }
+  };
+  return r;
+}
+let micProblem = null;
+const MIC_FATAL = {
+  "not-allowed": ["Microphone is blocked", "Allow the mic from the icon in Chrome’s address bar, then tap again"],
+  "service-not-allowed": ["Speech recognition isn’t allowed here", "Open the app at http://localhost:8000 in Chrome"],
+  "audio-capture": ["No microphone found", "Plug in or select a microphone, then tap again"],
+  "network": ["Can’t reach the speech service", "Chrome’s speech recognition needs an internet connection"],
+  "language-not-supported": ["Speech recognition isn’t available", "Try Chrome on desktop"],
+};
+const heard = (t) => { const el = $("vheard"); if (el) el.textContent = t ? `“${t}”` : ""; };
+function startListening() { if (recognizer && !listening && !busy) { stopSpeaking(); micProblem = null; heard(""); try { recognizer.start(); } catch (_) {} } }
+function stopListening() { if (recognizer && listening) recognizer.abort(); }
+$("mic").addEventListener("click", () => {
+  if (!SR) { vstatus("Voice input needs Chrome or Edge. Typing works everywhere."); return; }
+  listening ? recognizer.stop() : startListening();
+});
+// Booklyn's voice. Neural voices sound far more human than the classic ones, so they rank first:
+// Edge's "Natural" voices, then macOS Premium / Enhanced voices (free download in System Settings),
+// then Chrome's Google UK English Female. The picker in Voice mode overrides this, and is remembered.
+function voiceScore(v) {
+  const n = v.name, gb = /en[-_]GB/i.test(v.lang), en = /^en/i.test(v.lang);
+  if (!en) return -1;
+  let s = 0;
+  if (/natural|neural/i.test(n)) s += 60;
+  if (/\(premium\)/i.test(n)) s += 50;
+  if (/\(enhanced\)/i.test(n)) s += 40;
+  if (n === "Google UK English Female") s += 30;
+  if (gb) s += 12;
+  if (/female|serena|kate|stephanie|martha|libby|sonia|hazel|susan|ava|zoe|samantha|allison|jenny|aria/i.test(n)) s += 6;
+  if (/compact|eloquence|novelty|bad news|bells|boing|bubbles|cellos|whisper|zarvox|trinoids|organ|jester|superstar|albert|fred|junior|ralph|grandpa|grandma|rocko|shelley|flo|reed|sandy/i.test(n)) s -= 80;
+  return s;
+}
+function englishVoices() {
+  return speechSynthesis.getVoices().filter(v => voiceScore(v) >= 0 && (!onlineVoiceFailed || v.localService))
+    .sort((a, b) => voiceScore(b) - voiceScore(a) || a.name.localeCompare(b.name));
+}
+function pickVoice() {
+  const vs = englishVoices();
+  let saved = null; try { saved = localStorage.getItem("bookly.voice"); } catch (_) {}
+  return vs.find(v => v.name === saved) || vs[0] || null;
+}
+function fillVoicePicker() {
+  const sel = $("voicePick"); if (!sel || !("speechSynthesis" in window)) return;
+  const vs = englishVoices(), cur = pickVoice();
+  if (!vs.length) { sel.style.display = "none"; return; }
+  sel.style.display = "";
+  sel.innerHTML = vs.slice(0, 24).map(v => `<option value="${v.name.replace(/"/g, "&quot;")}">${v.name.replace(/^Microsoft |^Google /, "").replace(/ - English.*$/, "")}</option>`).join("");
+  if (cur) sel.value = cur.name;
+}
+let speakGen = 0, onlineVoiceFailed = false;
+function speak(text) {
+  if (!("speechSynthesis" in window)) return;
+  speechSynthesis.cancel();
+  const gen = ++speakGen;
+  const clean = text.replace(/[*_#]/g, "").replace(/(order\s+)?BK-(\d+)/gi, "order $2")
+    .replace(/\$(\d+)\.00\b/g, "$$$1")                                   // "$28.00" is said "28 dollars"
+    .replace(/\s*\(([^)]{1,40})\)/g, ", $1,")                             // brackets become a spoken aside
+    .replace(/ · /g, ", ").replace(/,\s*([,.!?])/g, "$1")
+    .replace(/RMA-(\w+)/g, (m, x) => "R M A " + x.split("").join(" "))
+    .replace(/\b1Z\w*(\w{4})\b/g, (m, x) => "ending in " + x.split("").join(" "));   // don't read all 18 characters aloud
+  const parts = clean.match(/[^.!?]+[.!?]+["”)]?\s*|[^.!?]+$/g) || [clean];
+  let started = false, done = false;
+  const finish = () => {
+    if (done) return; done = true;
+    if (!started && voiceMode) {           // no sound at all (no voices, speech blocked): show the reply instead
+      $("vheard").textContent = clean; setVoice("speaking", "Booklyn", "Sound unavailable, so here’s the reply");
+      const g = speakGen; setTimeout(() => { if (g === speakGen) endTurn(); }, Math.min(12000, 1500 + clean.length * 45));
+    } else endTurn();
+  };
+  const endTurn = () => {
+    vstatus("");
+    if (voiceMode) { if (voiceActive) setTimeout(startListening, 300); else setVoice("idle"); return; }
+    if ($("handsFree").checked && lastWasVoice) setTimeout(startListening, 300);
+  };
+  const say = (i) => {
+    if (gen !== speakGen) return;                      // cancelled or replaced
+    if (i >= parts.length) return finish();
+    const u = new SpeechSynthesisUtterance(parts[i].trim());
+    const v = pickVoice(); if (v) { try { u.voice = v; } catch (_) {} u.lang = v.lang; u.__voice = v.name; }
+    u.rate = /natural|premium|enhanced/i.test(v ? v.name : "") ? 1.0 : 1.05;   // classic voices sound less flat a touch faster
+    u.pitch = 1.0;
+    u.onstart = () => { started = true; if (gen !== speakGen) return; vstatus("Speaking…"); if (voiceMode) { setVoice("speaking"); pulse(.55); } };
+    u.onboundary = () => { if (voiceMode && gen === speakGen) pulse(.35 + Math.random() * .35); };  // the orb "talks" word by word
+    u.onend = () => say(i + 1);
+    u.onerror = (e) => {
+      if (gen !== speakGen || e.error === "interrupted" || e.error === "canceled") return;
+      if (v && !v.localService && !onlineVoiceFailed) { onlineVoiceFailed = true; return say(i); }  // retry with a local voice
+      say(i + 1);
+    };
+    speechSynthesis.speak(u);
+  };
+  say(0);
+  setTimeout(() => { if (gen === speakGen && !started && !speechSynthesis.speaking) { speakGen++; finish(); } }, 2500);
+}
+if ("speechSynthesis" in window) { fillVoicePicker(); speechSynthesis.onvoiceschanged = fillVoicePicker; }
+$("voicePick").addEventListener("change", (e) => {
+  try { localStorage.setItem("bookly.voice", e.target.value); } catch (_) {}
+  if (voiceMode) speak("Hi, I'm Booklyn. This is how I'll sound.");
+});
+function stopSpeaking() { speakGen++; if ("speechSynthesis" in window) speechSynthesis.cancel(); }
+
+// ------------------------------------------------------------------ voice mode: the orb
+let voiceMode = false, voiceActive = false, meter = null, level = 0, target = 0;
+const orbEl = $("orb"), VTEXT = {
+  idle: ["Tap to talk to Booklyn", "Ask about an order, a return, or shipping"],
+  listening: ["Listening…", "Tap the orb when you’re done"],
+  thinking: ["Thinking…", ""],
+  speaking: ["Booklyn", "Tap the orb to interrupt"],
+};
+function setVoice(state, s, h) {
+  $("voiceView").dataset.state = state;
+  $("vs").textContent = s || VTEXT[state][0];
+  $("vh").textContent = h ?? VTEXT[state][1];
+}
+function pulse(v) { target = Math.max(target, v); }
+(function animate() {   // one loop drives the orb: mic level while listening, word pulses while speaking
+  if (meter) {
+    meter.analyser.getByteTimeDomainData(meter.buf);
+    let sum = 0; for (const b of meter.buf) { const x = (b - 128) / 128; sum += x * x; }
+    target = Math.max(target, Math.min(1, Math.sqrt(sum / meter.buf.length) * 5));
+  }
+  level += (target - level) * 0.25; target *= 0.9;
+  orbEl.style.setProperty("--level", level.toFixed(3));
+  requestAnimationFrame(animate);
+})();
+async function startMeter() {
+  if (meter || !navigator.mediaDevices) return;
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const analyser = ctx.createAnalyser(); analyser.fftSize = 512;
+    ctx.createMediaStreamSource(stream).connect(analyser);
+    meter = { stream, ctx, analyser, buf: new Uint8Array(analyser.fftSize) };
+  } catch (_) { /* no meter: the rings still show we're listening */ }
+}
+function stopMeter() {
+  if (!meter) return;
+  meter.stream.getTracks().forEach(t => t.stop()); meter.ctx.close(); meter = null;
+}
+function setMode(mode) {
+  voiceMode = mode === "voice";
+  document.querySelectorAll(".seg button").forEach(b => b.classList.toggle("on", b.dataset.mode === mode));
+  $("main").classList.toggle("voice-mode", voiceMode);
+  document.body.classList.toggle("voice-on", voiceMode);
+  const open = document.querySelector(".card:not(.done)");
+  if (open) (voiceMode ? $("voiceCard") : stream).appendChild(open);
+  if (!voiceMode) { endVoice(); input.focus(); }
+  else setVoice(SR ? "idle" : "idle", SR ? null : "Voice needs Chrome or Edge", SR ? null : "Switch to Chat to type instead");
+  try { localStorage.setItem("bookly.mode", mode); } catch (_) {}
+}
+function endVoice() {
+  voiceActive = false; stopListening(); stopSpeaking(); stopMeter();
+  if (voiceMode) setVoice("idle");
+}
+orbEl.addEventListener("click", () => {
+  if (!SR) return;
+  const state = $("voiceView").dataset.state;
+  if (state === "speaking") { stopSpeaking(); voiceActive = true; setTimeout(startListening, 150); return; }  // interrupt
+  if (state === "listening") { recognizer.stop(); return; }                                                  // done talking
+  if (state === "thinking") return;
+  voiceActive = true; startListening();
+});
+$("vEnd").addEventListener("click", endVoice);
+document.querySelectorAll(".seg button").forEach(b => b.addEventListener("click", () => setMode(b.dataset.mode)));
+document.addEventListener("keydown", e => { if (voiceMode && e.key === "Escape") endVoice(); });
+
+// ------------------------------------------------------------------ wiring
+function autosize() { input.style.height = "auto"; input.style.height = Math.min(input.scrollHeight, 140) + "px"; }
+input.addEventListener("input", () => { autosize(); if (!listening && !input.value) lastWasVoice = false; });
+input.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(input.value, lastWasVoice); vstatus(""); } });
+$("send").addEventListener("click", () => { send(input.value, lastWasVoice); vstatus(""); });
+$("chips").addEventListener("click", (e) => { if (e.target.classList.contains("chip")) send(e.target.textContent); });
+$("persona").addEventListener("change", newSession);
+$("reset").addEventListener("click", newSession);
+$("toggleTrace").addEventListener("click", () => {
+  // In Voice mode the button opens the trace beside the orb without changing the Chat-mode setting.
+  if (voiceMode) $("toggleTrace").classList.toggle("on", $("main").classList.toggle("voice-trace"));
+  else $("main").classList.toggle("trace-hidden");
+});
+$("speakToggle").addEventListener("change", e => { try { localStorage.setItem("bookly.speak", e.target.checked ? "1" : "0"); } catch (_) {} if (!e.target.checked) stopSpeaking(); });
+$("handsFree").addEventListener("change", e => { try { localStorage.setItem("bookly.handsfree", e.target.checked ? "1" : "0"); } catch (_) {} });
+if ("speechSynthesis" in window) speechSynthesis.getVoices();  // Chrome loads voices lazily; warm the list early
+recognizer = setupRecognizer();
+boot().then(() => { try { if (localStorage.getItem("bookly.mode") === "voice") setMode("voice"); } catch (_) {} });
+</script>
+</body>
+</html>

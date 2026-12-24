@@ -1,0 +1,136 @@
+{
+  "_note": "Seed data for the mock order system. Dates are offsets from the day the database is first created (days_ago), so a fresh demo always behaves the same.",
+  "customers": [
+    {
+      "customer_id": "C-1001",
+      "name": "Garrett Cole",
+      "email": "garrett.cole@example.com",
+      "member_since": "2021",
+      "address": "27 Wren Hollow Lane, Portland, OR 97211",
+      "favorite_genres": "literary fiction, sci-fi"
+    },
+    {
+      "customer_id": "C-1002",
+      "name": "James Ortiz",
+      "email": "james.ortiz@example.com",
+      "member_since": "2024",
+      "address": "9 Harbor View Road, San Diego, CA 92101",
+      "favorite_genres": "history, programming"
+    }
+  ],
+  "orders": [
+    {
+      "order_id": "BK-10488",
+      "customer_id": "C-1001",
+      "placed_days_ago": 4,
+      "status": "shipped",
+      "eta_days_from_now": 2,
+      "carrier": "UPS",
+      "tracking_number": "1Z999AA10123456784",
+      "last_scan": "Arrived at UPS facility - Portland, OR",
+      "payment_method": "Visa ending 4242",
+      "items": [
+        {
+          "item_id": "I-1",
+          "title": "The Midnight Library",
+          "format": "paperback",
+          "price": 16.99,
+          "qty": 1
+        }
+      ],
+      "ship_to": "Ana Cole, 1450 Maple Street, Seattle, WA 98109",
+      "gift_note": "Happy birthday, Ana! Love, Garrett"
+    },
+    {
+      "order_id": "BK-10421",
+      "customer_id": "C-1001",
+      "placed_days_ago": 16,
+      "status": "delivered",
+      "delivered_days_ago": 12,
+      "carrier": "USPS",
+      "tracking_number": "9400111899223344556677",
+      "payment_method": "Visa ending 4242",
+      "items": [
+        {
+          "item_id": "I-1",
+          "title": "Project Hail Mary",
+          "format": "hardcover",
+          "price": 28.0,
+          "qty": 1
+        },
+        {
+          "item_id": "I-2",
+          "title": "Tomorrow, and Tomorrow, and Tomorrow",
+          "format": "paperback",
+          "price": 18.0,
+          "qty": 1
+        }
+      ],
+      "ship_to": "27 Wren Hollow Lane, Portland, OR 97211"
+    },
+    {
+      "order_id": "BK-10502",
+      "customer_id": "C-1001",
+      "placed_days_ago": 0,
+      "status": "processing",
+      "eta_days_from_now": 6,
+      "payment_method": "Visa ending 4242",
+      "items": [
+        {
+          "item_id": "I-1",
+          "title": "Atomic Habits",
+          "format": "hardcover",
+          "price": 27.0,
+          "qty": 1
+        },
+        {
+          "item_id": "I-2",
+          "title": "Dune",
+          "format": "ebook",
+          "price": 9.99,
+          "qty": 1
+        }
+      ],
+      "ship_to": "27 Wren Hollow Lane, Portland, OR 97211"
+    },
+    {
+      "order_id": "BK-10377",
+      "customer_id": "C-1002",
+      "placed_days_ago": 47,
+      "status": "delivered",
+      "delivered_days_ago": 41,
+      "carrier": "USPS",
+      "tracking_number": "9400111899220000111122",
+      "payment_method": "Mastercard ending 5100",
+      "items": [
+        {
+          "item_id": "I-1",
+          "title": "Sapiens",
+          "format": "hardcover",
+          "price": 24.0,
+          "qty": 1
+        }
+      ],
+      "ship_to": "9 Harbor View Road, San Diego, CA 92101"
+    },
+    {
+      "order_id": "BK-10455",
+      "customer_id": "C-1002",
+      "placed_days_ago": 9,
+      "status": "delivered",
+      "delivered_days_ago": 9,
+      "payment_method": "Mastercard ending 5100",
+      "items": [
+        {
+          "item_id": "I-1",
+          "title": "The Pragmatic Programmer",
+          "format": "ebook",
+          "price": 19.99,
+          "qty": 1,
+          "downloaded": true
+        }
+      ],
+      "ship_to": "9 Harbor View Road, San Diego, CA 92101"
+    }
+  ]
+}
